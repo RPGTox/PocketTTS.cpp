@@ -214,7 +214,6 @@ To disable caching entirely, pass `--no-cache`.
 ## Acknowledgments
 
 - [Kyutai Labs](https://github.com/kyutai-labs/pocket-tts) — Pocket TTS model and original Python implementation (MIT)
-- [Verylicious/pocket-tts-ungated](https://huggingface.co/Verylicious/pocket-tts-ungated) — Ungated model weights and tokenizer (CC-BY-4.0)
 
 ## License
 

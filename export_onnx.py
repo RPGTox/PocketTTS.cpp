@@ -1286,9 +1286,6 @@ def main():
                         help="Skip export/quantize, only validate existing ONNX files")
     parser.add_argument("--no-validate", action="store_true",
                         help="Skip validation")
-    parser.add_argument("--mirror", action="store_true",
-                        help="Download weights from the third-party ungated mirror instead of "
-                             "kyutai/pocket-tts (official, gated: needs HF_TOKEN)")
     parser.add_argument("--language-weights", default=None,
                         help="Local model.safetensors of a pocket-tts >= 3 language model "
                              "(kyutai/pocket-tts languages/<lang>/model.safetensors); exported "
@@ -1309,31 +1306,13 @@ def main():
     print("PocketTTS ONNX Export")
     print("=" * 60)
 
-    # Weights source. Default: Kyutai's official repository (gated: accept its terms on
+    # Weights source: Kyutai's official repository (gated: accept its terms on
     # huggingface.co/kyutai/pocket-tts and set HF_TOKEN), at the revision pinned in pocket-tts's
-    # own config. --mirror keeps the previous behaviour (third-party ungated copy, no token).
+    # own config.
     OFFICIAL_REPO = "kyutai/pocket-tts"
     OFFICIAL_REVISION = "427e3d61b276ed69fdd03de0d185fa8a8d97fc5b"   # b6369a24.yaml weights_path
     TOKENIZER_REPO = "kyutai/pocket-tts-without-voice-cloning"
     TOKENIZER_REVISION = "d4fdd22ae8c8e1cb3634e150ebeff1dab2d16df3"  # b6369a24.yaml tokenizer_path
-    MIRROR_BASE = "https://huggingface.co/Verylicious/pocket-tts-ungated/resolve/main"
-
-    def _download(url: str, dest: Path):
-        """Download a file with progress."""
-        from urllib.request import urlopen, Request
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        req = Request(url, headers={"User-Agent": "pocket-tts-export"})
-        with urlopen(req) as resp, open(dest, "wb") as f:
-            total = int(resp.headers.get("Content-Length", 0))
-            downloaded = 0
-            while chunk := resp.read(1 << 20):  # 1MB chunks
-                f.write(chunk)
-                downloaded += len(chunk)
-                if total:
-                    pct = downloaded * 100 // total
-                    print(f"\r  {pct}% ({downloaded >> 20}/{total >> 20} MB)", end="", flush=True)
-            if total:
-                print()
 
     def _official(repo: str, filename: str, revision: str, dest: Path):
         """Download from the official Hugging Face repo (uses HF_TOKEN for gated repos)."""
@@ -1355,10 +1334,7 @@ def main():
     weights_file = cache_dir / "tts_b6369a24.safetensors"
     if not weights_file.exists():
         print("\nDownloading weights...")
-        if args.mirror:
-            _download(f"{MIRROR_BASE}/tts_b6369a24.safetensors", weights_file)
-        else:
-            _official(OFFICIAL_REPO, "tts_b6369a24.safetensors", OFFICIAL_REVISION, weights_file)
+        _official(OFFICIAL_REPO, "tts_b6369a24.safetensors", OFFICIAL_REVISION, weights_file)
         print(f"  ✓ {weights_file}")
     print(f"  weights sha256: {_sha256(weights_file)}")
 
@@ -1369,10 +1345,7 @@ def main():
         shutil.copyfile(args.language_tokenizer, tokenizer_file)
     if not tokenizer_file.exists():
         print("Downloading tokenizer...")
-        if args.mirror:
-            _download(f"{MIRROR_BASE}/tokenizer.model", tokenizer_file)
-        else:
-            _official(TOKENIZER_REPO, "tokenizer.model", TOKENIZER_REVISION, tokenizer_file)
+        _official(TOKENIZER_REPO, "tokenizer.model", TOKENIZER_REVISION, tokenizer_file)
         print(f"  ✓ {tokenizer_file}")
     print(f"  tokenizer sha256: {_sha256(tokenizer_file)}")
 
